@@ -1,4 +1,7 @@
-const API_BASE_URL = (process.env.REACT_APP_API_URL || 'http://localhost:4000').replace(/\/$/, '');
+const API_BASE_URL = (
+  process.env.REACT_APP_API_URL ||
+  (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:4000')
+).replace(/\/$/, '');
 
 export async function apiRequest(path, { token, ...options } = {}) {
   const response = await fetch(`${API_BASE_URL}${path}`, {
