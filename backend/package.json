@@ -24,6 +24,7 @@
     "morgan": "^1.11.0",
     "pg": "^8.22.0",
     "sequelize": "^6.37.8",
+    "serverless-http": "^3.2.0",
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
     "uuid": "^14.0.1",
