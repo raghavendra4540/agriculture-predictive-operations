@@ -4,6 +4,13 @@
   "engines": {
     "node": ">=20"
   },
+  "scripts": {
+    "start": "npm --prefix frontend start",
+    "build": "npm --prefix frontend run build",
+    "backend": "npm --prefix backend start",
+    "dev:frontend": "npm --prefix frontend start",
+    "dev:backend": "npm --prefix backend dev"
+  },
   "dependencies": {
     "serverless-http": "^3.2.0"
   }
