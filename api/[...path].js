@@ -10,5 +10,10 @@ module.exports = async (req, res) => {
     });
   }
   await initializePromise;
+
+  if (!req.url.startsWith('/api/')) {
+    req.url = `/api${req.url}`;
+  }
+
   return app(req, res);
 };
