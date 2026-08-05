@@ -1,13 +1,14 @@
-const serverless = require('serverless-http');
 const { app } = require('../backend/src/app');
 const { initializeDatabase } = require('../backend/src/db');
 
-let handlerPromise;
+let initializePromise;
 
 module.exports = async (req, res) => {
-  if (!handlerPromise) {
-    handlerPromise = initializeDatabase().then(() => serverless(app));
+  if (!initializePromise) {
+    initializePromise = initializeDatabase().catch((error) => {
+      console.error('Database initialization failed:', error);
+    });
   }
-  const handler = await handlerPromise;
-  return handler(req, res);
+  await initializePromise;
+  return app(req, res);
 };

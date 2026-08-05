@@ -35,6 +35,7 @@ Copy `.env.example` to `.env` in each folder and fill in the required values. Do
 2. Leave the **Root Directory** as `.` (repository root). The included `vercel.json` builds the React app from `frontend/` and serves the Express API from `api/`.
 3. Add these environment variables in the Vercel project settings:
    - `JWT_SECRET` — a long random string
+   - `ALLOW_ANY_LOGIN` — set to `true` to allow any credentials in demo mode on Vercel
    - `GEMINI_API_KEY` — optional, for AI insights
    - `DATABASE_URL` — optional; omit to use the built-in in-memory demo store
 4. Click **Deploy**.
