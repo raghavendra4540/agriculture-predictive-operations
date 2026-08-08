@@ -1,4 +1,6 @@
 const express = require('express');
+const path = require('path');
+const fs = require('fs');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
@@ -52,6 +54,19 @@ app.use('/api/notifications', notificationsRoutes);
 app.use('/api/reports', reportsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/audit', auditRoutes);
+
+const frontendBuildPath = path.resolve(__dirname, '../../frontend/build');
+const frontendBuildExists = fs.existsSync(frontendBuildPath);
+
+if (frontendBuildExists) {
+  app.use(express.static(frontendBuildPath));
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api/') || req.path === '/health') {
+      return next();
+    }
+    res.sendFile(path.join(frontendBuildPath, 'index.html'));
+  });
+}
 
 app.use((err, req, res, next) => {
   console.error(err);

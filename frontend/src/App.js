@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import './App.css';
-import { generateGeminiInsight, loadOperations, login, reviewPrediction } from './api';
+import { generateGeminiInsight, getCurrentUser, loadOperations, login, reviewPrediction } from './api';
 
 const rolePermissions = {
   'Operations Admin': ['dashboard', 'workflows', 'forecasts', 'tasks', 'predictions', 'anomalies', 'actions', 'reports', 'notifications', 'users', 'audit'],
@@ -114,11 +114,29 @@ function App() {
       setOperations(null);
       return;
     }
+
     let active = true;
     setDataError('');
-    loadOperations(user.token)
-      .then((data) => active && setOperations(data))
-      .catch((error) => active && setDataError(error.message));
+
+    Promise.all([
+      loadOperations(user.token),
+      getCurrentUser(user.token).catch(() => null),
+    ])
+      .then(([data, currentUser]) => {
+        if (!active) return;
+        if (currentUser?.user) {
+          setUser((existingUser) => (existingUser && existingUser.token === user.token
+            ? { ...existingUser, ...currentUser.user, token: existingUser.token, tenant: existingUser.tenant || 'Green Valley Cooperative' }
+            : existingUser));
+        }
+        setOperations(data);
+      })
+      .catch((error) => {
+        if (!active) return;
+        setOperations(null);
+        setDataError(error.message || 'Unable to load data from the backend.');
+      });
+
     return () => { active = false; };
   }, [user?.token]);
 
@@ -137,7 +155,8 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <LoginPage onLogin={handleLogin} />} />
-        <Route path="/*" element={user ? <AppShell user={user} data={operations} dataError={dataError} searchTerm={searchTerm} onSearch={setSearchTerm} onLogout={handleLogout} onPredictionReview={handlePredictionReview} onGeminiInsight={handleGeminiInsight} /> : <Navigate to="/login" replace />} />
+        <Route path="/" element={user ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />} />
+        <Route path="*" element={user ? <AppShell user={user} data={operations} dataError={dataError} searchTerm={searchTerm} onSearch={setSearchTerm} onLogout={handleLogout} onPredictionReview={handlePredictionReview} onGeminiInsight={handleGeminiInsight} /> : <Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   );
@@ -211,6 +230,10 @@ function LoginPage({ onLogin }) {
   );
 }
 
+function RoleRoute({ allowed, children }) {
+  return allowed ? children : <Navigate to="/dashboard" replace />;
+}
+
 function AppShell({ user, data, dataError, searchTerm, onSearch, onLogout, onPredictionReview, onGeminiInsight }) {
   const location = useLocation();
   const permittedPages = rolePermissions[user.role] || [];
@@ -277,16 +300,16 @@ function AppShell({ user, data, dataError, searchTerm, onSearch, onLogout, onPre
           <Routes>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<DashboardPage user={user} dashboard={data?.dashboard} searchTerm={searchTerm} />} />
-            <Route path="/workflows" element={<WorkflowPage workflows={data?.workflows} searchTerm={searchTerm} />} />
-            <Route path="/forecasts" element={<ForecastPage forecasts={data?.forecasts} searchTerm={searchTerm} />} />
-            <Route path="/tasks" element={<TaskPage tasks={data?.tasks} searchTerm={searchTerm} />} />
-            <Route path="/predictions" element={<PredictionPage forecasts={data?.forecasts} searchTerm={searchTerm} onReview={onPredictionReview} onGenerateInsight={onGeminiInsight} />} />
-            <Route path="/anomalies" element={<AnomalyPage searchTerm={searchTerm} />} />
-            <Route path="/actions" element={<ActionPage searchTerm={searchTerm} />} />
-            <Route path="/reports" element={<ReportPage reports={data?.reports} searchTerm={searchTerm} />} />
-            <Route path="/notifications" element={<NotificationPage notifications={data?.notifications} searchTerm={searchTerm} />} />
-            <Route path="/users" element={<UserPage users={data?.users} searchTerm={searchTerm} />} />
-            <Route path="/audit" element={<AuditPage auditEntries={data?.audit} searchTerm={searchTerm} />} />
+            <Route path="/workflows" element={<RoleRoute allowed={permittedPages.includes('workflows')}><WorkflowPage workflows={data?.workflows} searchTerm={searchTerm} /></RoleRoute>} />
+            <Route path="/forecasts" element={<RoleRoute allowed={permittedPages.includes('forecasts')}><ForecastPage forecasts={data?.forecasts} searchTerm={searchTerm} /></RoleRoute>} />
+            <Route path="/tasks" element={<RoleRoute allowed={permittedPages.includes('tasks')}><TaskPage tasks={data?.tasks} searchTerm={searchTerm} /></RoleRoute>} />
+            <Route path="/predictions" element={<RoleRoute allowed={permittedPages.includes('predictions')}><PredictionPage forecasts={data?.forecasts} searchTerm={searchTerm} onReview={onPredictionReview} onGenerateInsight={onGeminiInsight} /></RoleRoute>} />
+            <Route path="/anomalies" element={<RoleRoute allowed={permittedPages.includes('anomalies')}><AnomalyPage searchTerm={searchTerm} /></RoleRoute>} />
+            <Route path="/actions" element={<RoleRoute allowed={permittedPages.includes('actions')}><ActionPage searchTerm={searchTerm} /></RoleRoute>} />
+            <Route path="/reports" element={<RoleRoute allowed={permittedPages.includes('reports')}><ReportPage reports={data?.reports} searchTerm={searchTerm} /></RoleRoute>} />
+            <Route path="/notifications" element={<RoleRoute allowed={permittedPages.includes('notifications')}><NotificationPage notifications={data?.notifications} searchTerm={searchTerm} /></RoleRoute>} />
+            <Route path="/users" element={<RoleRoute allowed={permittedPages.includes('users')}><UserPage users={data?.users} searchTerm={searchTerm} /></RoleRoute>} />
+            <Route path="/audit" element={<RoleRoute allowed={permittedPages.includes('audit')}><AuditPage auditEntries={data?.audit} searchTerm={searchTerm} /></RoleRoute>} />
           </Routes>
         </main>
       </div>

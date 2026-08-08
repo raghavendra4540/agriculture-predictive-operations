@@ -1,7 +1,19 @@
-const API_BASE_URL = (
-  process.env.REACT_APP_API_URL ||
-  (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:4000')
-).replace(/\/$/, '');
+const getApiBaseUrl = () => {
+  if (process.env.REACT_APP_API_URL) {
+    return process.env.REACT_APP_API_URL.replace(/\/$/, '');
+  }
+
+  if (typeof window !== 'undefined') {
+    const hostname = window.location.hostname;
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      return 'http://localhost:4000';
+    }
+  }
+
+  return '';
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 export async function apiRequest(path, { token, ...options } = {}) {
   let response;
@@ -30,22 +42,14 @@ export async function apiRequest(path, { token, ...options } = {}) {
 }
 
 export async function login(email, password) {
-  try {
-    return await apiRequest('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    });
-  } catch (err) {
-    const msg = (err && err.message) ? err.message : '';
-    if (msg.includes('(404)') || msg.includes('404') || msg.includes('Unable to reach the server') || msg.includes('NOT_FOUND')) {
-      const id = `guest-${Date.now()}`;
-      return {
-        user: { id, name: (email || 'Guest').split('@')[0], email, role: 'Field Staff' },
-        token: `demo-${Date.now()}`,
-      };
-    }
-    throw err;
-  }
+  return apiRequest('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export async function getCurrentUser(token) {
+  return apiRequest('/api/auth/me', { token });
 }
 
 export const reviewPrediction = (id, decision, reason, modelVersion, token) => apiRequest(`/api/forecasting/predictions/${id}/review`, {
